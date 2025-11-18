@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>終極精美元素週期表 (全裝置版)</title>
+    <style>
+        :root {
+            --bg-color: #0f0f13;
+            --panel-bg: #18181c;
+            --text-main: #e0e0e0;
+            --text-dim: #666;
+            
+            /* 顏色變數 */
+            --c-alkali: #ff4d4d;
+            --c-alkaline: #ff9f43;
+            --c-transition: #feca57;
+            --c-post-transition: #48dbfb;
+            --c-metalloid: #1dd1a1;
+            --c-nonmetal: #0abde3;
+            --c-halogen: #5f27cd;
+            --c-noble: #c8d6e5;
+            --c-lanthanide: #ff9ff3;
+            --c-actinide: #f368e0;
+            
+            --cell-size: 60px;
+            --gap: 5px;
+            --header-height: 35px;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; /* 優化手機字體 */
+            margin: 0;
+            height: 100vh; 
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 1. Header */
+        header {
+            flex: 0 0 auto;
+            width: 100%;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-sizing: border-box;
+            background: #141417;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            z-index: 10;
+        }
+
+        h1 { margin: 0; font-weight: 300; letter-spacing: 1px; font-size: 1.2rem; text-transform: uppercase; }
+        h1 span { font-size: 0.5em; opacity: 0.5; background: #333; padding: 2px 5px; border-radius: 3px; margin-left: 5px; vertical-align: middle; }
+
+        .controls { display: flex; gap: 8px; }
+        .btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--text-main);
+            padding: 6px 10px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            /* 防止手機點擊縮放 */
+            touch-action: manipulation; 
+        }
+        .btn.active { background: var(--c-nonmetal); border-color: var(--c-nonmetal); color: #000; font-weight: bold; }
+
+        /* 2. Main Table Area */
+        main {
+            flex: 1;
+            width: 100%;
+            overflow: auto;
+            display: flex;
+            /* 電腦版居中，手機版會被 Media Query 覆蓋 */
+            justify-content: center; 
+            align-items: flex-start;
+            padding: 20px;
+            box-sizing: border-box;
+            -webkit-overflow-scrolling: touch; /* iOS 滑動慣性 */
+        }
+
+        .periodic-table {
+            display: grid;
+            grid-template-columns: repeat(18, var(--cell-size));
+            grid-template-rows: var(--header-height) repeat(7, var(--cell-size)) 20px repeat(2, var(--cell-size)); 
+            gap: var(--gap);
+            margin: auto;
+            padding-bottom: 20px;
+        }
+
+        /* Group Headers */
+        .group-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            padding-bottom: 5px;
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            user-select: none;
+        }
+        .group-header .num { font-weight: bold; color: #fff; font-size: 0.9rem; }
+        .group-header .cas { font-size: 0.6rem; opacity: 0.7; margin-top: 2px; }
+
+        /* Element Cells */
+        .element {
+            position: relative;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.1s, box-shadow 0.1s, background 0.1s;
+            /* 禁止手機長按選取文字 */
+            user-select: none; 
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 電腦版 Hover 效果 (手機版不使用 Hover 以免卡住) */
+        @media (hover: hover) {
+            .element:hover {
+                transform: scale(1.2);
+                z-index: 100;
+                background: #25252b;
+                box-shadow: 0 0 15px currentColor; 
+                border-color: currentColor;
+            }
+        }
+        
+        /* 手機版 Active/Focus 效果 */
+        .element:active, .element.mobile-active {
+            background: #25252b;
+            box-shadow: 0 0 15px currentColor; 
+            border-color: currentColor;
+            z-index: 100;
+        }
+
+        .at-num { position: absolute; top: 3px; left: 4px; font-size: 0.65rem; opacity: 0.6; }
+        .symbol { font-size: 1.3rem; font-weight: 700; margin-bottom: 1px; }
+        .name { font-size: 0.65rem; text-align: center; width: 94%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0.9; }
+
+        /* 類別顏色設定 */
+        .cat-alkali { color: var(--c-alkali); border-color: rgba(255,77,77,0.3); }
+        .cat-alkaline { color: var(--c-alkaline); border-color: rgba(255,159,67,0.3); }
+        .cat-transition { color: var(--c-transition); border-color: rgba(254,202,87,0.3); }
+        .cat-post-transition { color: var(--c-post-transition); border-color: rgba(72,219,251,0.3); }
+        .cat-metalloid { color: var(--c-metalloid); border-color: rgba(29,209,161,0.3); }
+        .cat-nonmetal { color: var(--c-nonmetal); border-color: rgba(10,189,227,0.3); }
+        .cat-halogen { color: var(--c-halogen); border-color: rgba(95,39,205,0.3); }
+        .cat-noble { color: var(--c-noble); border-color: rgba(200,214,229,0.3); }
+        .cat-lanthanide { color: var(--c-lanthanide); border-color: rgba(255,159,243,0.3); }
+        .cat-actinide { color: var(--c-actinide); border-color: rgba(243,104,224,0.3); }
+
+        /* 3. Footer/HUD */
+        .hud-panel {
+            flex: 0 0 160px; /* 電腦版高度 */
+            width: 100%;
+            background: var(--panel-bg);
+            border-top: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            padding: 0 5%;
+            box-sizing: border-box;
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.5);
+            z-index: 20;
+        }
+
+        .hud-left {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100px;
+            border-right: 1px solid rgba(255,255,255,0.1);
+            padding-right: 30px;
+            margin-right: 30px;
+        }
+
+        .hud-symbol { font-size: 4rem; font-weight: bold; line-height: 1; text-shadow: 0 0 20px rgba(0,0,0,0.5); }
+        .hud-number { font-size: 1.2rem; opacity: 0.5; margin-bottom: 5px; }
+        
+        .hud-content { flex: 1; overflow: hidden; }
+        .hud-content h2 { margin: 0 0 8px 0; font-size: 2rem; font-weight: 300; white-space: nowrap; }
+        .hud-content .category-tag { 
+            display: inline-block; 
+            font-size: 0.75rem; 
+            text-transform: uppercase; 
+            letter-spacing: 1px; 
+            padding: 3px 8px; 
+            border: 1px solid currentColor; 
+            border-radius: 4px; 
+            margin-bottom: 8px;
+        }
+        .hud-desc { font-size: 0.95rem; line-height: 1.5; color: #aaa; margin: 0; max-height: 60px; overflow-y: auto; }
+
+        /* ========== 手機版優化 (RWD) ========== */
+        @media (max-width: 768px) {
+            :root {
+                --cell-size: 48px; /* 手機格子縮小 */
+                --gap: 3px;
+            }
+
+            /* Header 變緊湊 */
+            header { padding: 8px 15px; }
+            h1 { font-size: 1rem; }
+            .controls { gap: 5px; }
+            .btn { padding: 4px 8px; font-size: 0.75rem; }
+
+            /* 表格從左邊開始，讓使用者能看到第1族 */
+            main {
+                justify-content: flex-start; 
+                padding: 10px;
+            }
+            .periodic-table {
+                margin: 0; /* 移除 auto margin */
+            }
+
+            /* HUD 大變身：縮小高度，改為緊湊佈局 */
+            .hud-panel {
+                flex: 0 0 110px; /* 高度縮減 */
+                padding: 0 15px;
+            }
+            
+            /* 手機版隱藏左邊的大符號區，省空間 */
+            .hud-left {
+                display: none;
+            }
+
+            /* 調整內容區顯示方式 */
+            .hud-content h2 { font-size: 1.4rem; display: flex; align-items: center; gap: 10px; }
+            /* 在標題旁顯示小符號 */
+            .hud-content h2::before {
+                content: attr(data-symbol);
+                font-weight: bold;
+                color: var(--active-color);
+                background: rgba(255,255,255,0.1);
+                padding: 2px 8px;
+                border-radius: 4px;
+                font-size: 1.2rem;
+            }
+            
+            .hud-content .category-tag { font-size: 0.65rem; padding: 2px 6px; margin-bottom: 5px; }
+            .hud-desc { font-size: 0.85rem; line-height: 1.3; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Periodic Table <span>Pro</span></h1>
+        <div class="controls">
+            <button class="btn active" onclick="setLang('en')" id="btn-en">EN</button>
+            <button class="btn" onclick="setLang('zh')" id="btn-zh">中</button>
+            <button class="btn" onclick="setLang('mix')" id="btn-mix">Mix</button>
+        </div>
+    </header>
+
+    <main>
+        <div class="periodic-table" id="table">
+            </div>
+    </main>
+
+    <div class="hud-panel" id="hud">
+        <div class="hud-left">
+            <div class="hud-number" id="hud-num">00</div>
+            <div class="hud-symbol" id="hud-sym">--</div>
+        </div>
+        <div class="hud-content">
+            <h2 id="hud-name" data-symbol="--">Element</h2>
+            <div class="category-tag" id="hud-cat">Select an element</div>
+            <p class="hud-desc" id="hud-desc">Tap on an element to see details and hear pronunciation.</p>
+        </div>
+    </div>
+
+    <script>
+        const rawData = [
+            [1,"H","Hydrogen","氫",1,1,1,"The lightest element.","宇宙中最輕的元素。"],
+            [2,"He","Helium","氦",18,1,2,"Used in balloons, inert gas.","鈍氣，用於氣球填充。"],
+            [3,"Li","Lithium","鋰",1,2,3,"Used in batteries.","常用於電池製造。"],
+            [4,"Be","Beryllium","鈹",2,2,4,"Lightweight and strong metal.","輕且堅硬的金屬。"],
+            [5,"B","Boron","硼",13,2,5,"Essential for plant growth.","植物生長必需元素。"],
+            [6,"C","Carbon","碳",14,2,1,"Basis of organic life.","有機生命的基礎。"],
+            [7,"N","Nitrogen","氮",15,2,1,"Major component of air.","空氣的主要成分。"],
+            [8,"O","Oxygen","氧",16,2,1,"Essential for respiration.","呼吸作用必需。"],
+            [9,"F","Fluorine","氟",17,2,6,"Most reactive element.","反應活性最強的元素。"],
+            [10,"Ne","Neon","氖",18,2,2,"Used in neon signs.","用於霓虹燈。"],
+            [11,"Na","Sodium","鈉",1,3,3,"Component of table salt.","食鹽的組成成分。"],
+            [12,"Mg","Magnesium","鎂",2,3,4,"Burns with bright white light.","燃燒時發出白光。"],
+            [13,"Al","Aluminum","鋁",13,3,8,"Most abundant metal in crust.","地殼中最豐富的金屬。"],
+            [14,"Si","Silicon","矽",14,3,5,"Basis of semiconductors.","半導體的基礎。"],
+            [15,"P","Phosphorus","磷",15,3,1,"Essential for DNA.","DNA的組成成分。"],
+            [16,"S","Sulfur","硫",16,3,1,"Yellow solid, smell of eggs.","黃色固體，有臭蛋味。"],
+            [17,"Cl","Chlorine","氯",17,3,6,"Used for disinfection.","用於消毒殺菌。"],
+            [18,"Ar","Argon","氬",18,3,2,"Used in light bulbs.","用於燈泡填充。"],
+            [19,"K","Potassium","鉀",1,4,3,"Vital for nerve function.","神經傳導必需。"],
+            [20,"Ca","Calcium","鈣",2,4,4,"Essential for bones.","骨骼的主要成分。"],
+            [21,"Sc","Scandium","鈧",3,4,7,"Used in aerospace alloys.","用於航太合金。"],
+            [22,"Ti","Titanium","鈦",4,4,7,"Strong and lightweight.","堅固且輕量。"],
+            [23,"V","Vanadium","釩",5,4,7,"Used in steel alloys.","用於鋼鐵合金。"],
+            [24,"Cr","Chromium","鉻",6,4,7,"Used in stainless steel.","用於不鏽鋼。"],
+            [25,"Mn","Manganese","錳",7,4,7,"Essential trace element.","必需微量元素。"],
+            [26,"Fe","Iron","鐵",8,4,7,"Basis of modern industry.","現代工業的基礎。"],
+            [27,"Co","Cobalt","鈷",9,4,7,"Used in magnets.","用於磁鐵製造。"],
+            [28,"Ni","Nickel","鎳",10,4,7,"Used in coins and batteries.","用於硬幣和電池。"],
+            [29,"Cu","Copper","銅",11,4,7,"Excellent conductor.","優良的導體。"],
+            [30,"Zn","Zinc","鋅",12,4,7,"Used for galvanizing.","用於鍍鋅防鏽。"],
+            [31,"Ga","Gallium","鎵",13,4,8,"Melts in your hand.","在手中會熔化。"],
+            [32,"Ge","Germanium","鍺",14,4,5,"Early semiconductor material.","早期的半導體材料。"],
+            [33,"As","Arsenic","砷",15,4,5,"Historically a poison.","歷史上的毒物。"],
+            [34,"Se","Selenium","硒",16,4,1,"Used in photocopiers.","用於影印機。"],
+            [35,"Br","Bromine","溴",17,4,6,"Liquid at room temperature.","室溫下為液體。"],
+            [36,"Kr","Krypton","氪",18,4,2,"Used in photography lighting.","用於攝影閃光燈。"],
+            [37,"Rb","Rubidium","銣",1,5,3,"Reacts violently with water.","與水反應劇烈。"],
+            [38,"Sr","Strontium","鍶",2,5,4,"Used in red fireworks.","用於紅色煙火。"],
+            [39,"Y","Yttrium","釔",3,5,7,"Used in LEDs and phosphors.","用於LED和螢光粉。"],
+            [40,"Zr","Zirconium","鋯",4,5,7,"Resistant to corrosion.","極佳的抗腐蝕性。"],
+            [41,"Nb","Niobium","鈮",5,5,7,"Used in superconductors.","用於超導體。"],
+            [42,"Mo","Molybdenum","鉬",6,5,7,"High melting point metal.","高熔點金屬。"],
+            [43,"Tc","Technetium","鎝",7,5,7,"First synthetic element.","第一個合成元素。"],
+            [44,"Ru","Ruthenium","釕",8,5,7,"Rare transition metal.","稀有的過渡金屬。"],
+            [45,"Rh","Rhodium","銠",9,5,7,"Reflective and rare.","高反射性且稀有。"],
+            [46,"Pd","Palladium","鈀",10,5,7,"Used in catalytic converters.","用於觸媒轉換器。"],
+            [47,"Ag","Silver","銀",11,5,7,"Best electrical conductor.","導電性最好的金屬。"],
+            [48,"Cd","Cadmium","鎘",12,5,7,"Toxic heavy metal.","有毒重金屬。"],
+            [49,"In","Indium","銦",13,5,8,"Used in touch screens.","用於觸控螢幕。"],
+            [50,"Sn","Tin","錫",14,5,8,"Used in solder and bronze.","用於焊錫和青銅。"],
+            [51,"Sb","Antimony","銻",15,5,5,"Used in flame retardants.","用於阻燃劑。"],
+            [52,"Te","Tellurium","碲",16,5,5,"Used in solar panels.","用於太陽能板。"],
+            [53,"I","Iodine","碘",17,5,6,"Essential for thyroid.","甲狀腺必需元素。"],
+            [54,"Xe","Xenon","氙",18,5,2,"Used in ion engines.","用於離子推進引擎。"],
+            [55,"Cs","Cesium","銫",1,6,3,"Used in atomic clocks.","用於原子鐘。"],
+            [56,"Ba","Barium","鋇",2,6,4,"Used in medical imaging.","用於醫療造影。"],
+            [57,"La","Lanthanum","鑭",3,6,9,"Hybrid car batteries.","混合動力車電池。"],
+            [58,"Ce","Cerium","鈰",3,6,9,"Lighter flints.","打火石材料。"],
+            [59,"Pr","Praseodymium","鐠",3,6,9,"Yellow glass coloring.","黃色玻璃著色劑。"],
+            [60,"Nd","Neodymium","釹",3,6,9,"Strong permanent magnets.","強力永久磁鐵。"],
+            [61,"Pm","Promethium","鉕",3,6,9,"Nuclear batteries.","核電池。"],
+            [62,"Sm","Samarium","釤",3,6,9,"Magnets and lasers.","磁鐵與雷射。"],
+            [63,"Eu","Europium","銪",3,6,9,"Red phosphors in TV.","電視紅色螢光粉。"],
+            [64,"Gd","Gadolinium","釓",3,6,9,"MRI contrast agent.","MRI顯影劑。"],
+            [65,"Tb","Terbium","鋱",3,6,9,"Green phosphors.","綠色螢光粉。"],
+            [66,"Dy","Dysprosium","鏑",3,6,9,"Hard drive disks.","硬碟磁盤。"],
+            [67,"Ho","Holmium","鈥",3,6,9,"Laser surgery.","雷射手術。"],
+            [68,"Er","Erbium","鉺",3,6,9,"Fiber optic amplifiers.","光纖放大器。"],
+            [69,"Tm","Thulium","銩",3,6,9,"Portable X-ray machines.","可攜式X光機。"],
+            [70,"Yb","Ytterbium","鐿",3,6,9,"Atomic clocks.","原子鐘。"],
+            [71,"Lu","Lutetium","鎦",3,6,9,"PET scan detectors.","PET掃描偵測器。"],
+            [72,"Hf","Hafnium","鉿",4,6,7,"Nuclear reactor control.","核反應爐控制棒。"],
+            [73,"Ta","Tantalum","鉭",5,6,7,"Capacitors in electronics.","電子產品電容器。"],
+            [74,"W","Tungsten","鎢",6,6,7,"Light bulb filaments.","燈泡燈絲。"],
+            [75,"Re","Rhenium","錸",7,6,7,"Jet engine alloys.","噴射引擎合金。"],
+            [76,"Os","Osmium","鋨",8,6,7,"Densest natural element.","密度最高的天然元素。"],
+            [77,"Ir","Iridium","銥",9,6,7,"Spark plugs.","火星塞。"],
+            [78,"Pt","Platinum","鉑",10,6,7,"Jewelry and catalysts.","珠寶與催化劑。"],
+            [79,"Au","Gold","金",11,6,7,"Currency and jewelry.","貨幣與珠寶。"],
+            [80,"Hg","Mercury","汞",12,6,7,"Liquid metal.","液態金屬。"],
+            [81,"Tl","Thallium","鉈",13,6,8,"Toxic heavy metal.","有毒重金屬。"],
+            [82,"Pb","Lead","鉛",14,6,8,"Radiation shielding.","輻射屏蔽。"],
+            [83,"Bi","Bismuth","鉍",15,6,8,"Pepto-Bismol ingredient.","胃藥成分。"],
+            [84,"Po","Polonium","釙",16,6,5,"Radioactive heat source.","放射性熱源。"],
+            [85,"At","Astatine","砈",17,6,6,"Rarest natural element.","最稀有的天然元素。"],
+            [86,"Rn","Radon","氡",18,6,2,"Radioactive gas.","放射性氣體。"],
+            [87,"Fr","Francium","鍅",1,7,3,"Highly unstable.","極不穩定。"],
+            [88,"Ra","Radium","鐳",2,7,4,"Once used in watches.","曾用於發光手錶。"],
+            [89,"Ac","Actinium","錒",3,7,10,"Radioactive source.","放射源。"],
+            [90,"Th","Thorium","釷",3,7,10,"Nuclear fuel potential.","潛在核燃料。"],
+            [91,"Pa","Protactinium","鏷",3,7,10,"Scarce and radioactive.","稀有且具放射性。"],
+            [92,"U","Uranium","鈾",3,7,10,"Nuclear power fuel.","核能發電燃料。"],
+            [93,"Np","Neptunium","錼",3,7,10,"Byproduct of reactors.","反應爐副產物。"],
+            [94,"Pu","Plutonium","鈽",3,7,10,"Nuclear weapons.","核武器。"],
+            [95,"Am","Americium","鋂",3,7,10,"Smoke detectors.","煙霧偵測器。"],
+            [96,"Cm","Curium","鋦",3,7,10,"Space exploration power.","太空探測能源。"],
+            [97,"Bk","Berkelium","鉳",3,7,10,"Synthetic element.","合成元素。"],
+            [98,"Cf","Californium","鉲",3,7,10,"Neutron source.","中子源。"],
+            [99,"Es","Einsteinium","鑀",3,7,10,"Named after Einstein.","以愛因斯坦命名。"],
+            [100,"Fm","Fermium","鐨",3,7,10,"Synthetic element.","合成元素。"],
+            [101,"Md","Mendelevium","鍆",3,7,10,"Named after Mendeleev.","以門得列夫命名。"],
+            [102,"No","Nobelium","鍩",3,7,10,"Named after Nobel.","以諾貝爾命名。"],
+            [103,"Lr","Lawrencium","鐒",3,7,10,"Synthetic element.","合成元素。"],
+            [104,"Rf","Rutherfordium","拉",4,7,7,"Synthetic element.","合成元素。"],
+            [105,"Db","Dubnium","𨧀",5,7,7,"Synthetic element.","合成元素。"],
+            [106,"Sg","Seaborgium","𨭎",6,7,7,"Synthetic element.","合成元素。"],
+            [107,"Bh","Bohrium","𨨏",7,7,7,"Synthetic element.","合成元素。"],
+            [108,"Hs","Hassium","𨭆",8,7,7,"Synthetic element.","合成元素。"],
+            [109,"Mt","Meitnerium","䥑",9,7,7,"Synthetic element.","合成元素。"],
+            [110,"Ds","Darmstadtium","鐽",10,7,7,"Synthetic element.","合成元素。"],
+            [111,"Rg","Roentgenium","錀",11,7,7,"Synthetic element.","合成元素。"],
+            [112,"Cn","Copernicium","鎶",12,7,7,"Synthetic element.","合成元素。"],
+            [113,"Nh","Nihonium","鉨",13,7,8,"Synthetic element.","合成元素。"],
+            [114,"Fl","Flerovium","鈇",14,7,8,"Synthetic element.","合成元素。"],
+            [115,"Mc","Moscovium","鏌",15,7,8,"Synthetic element.","合成元素。"],
+            [116,"Lv","Livermorium","鉝",16,7,8,"Synthetic element.","合成元素。"],
+            [117,"Ts","Tennessine","石田",17,7,6,"Synthetic halogen.","合成鹵素。"],
+            [118,"Og","Oganesson","氣奧",18,7,2,"Heaviest element.","已知最重元素。"]
+        ];
+
+        const categories = {
+            1: { key: 'nonmetal', label_en: 'Non-metal', label_zh: '非金屬', color: '#0abde3' },
+            2: { key: 'noble', label_en: 'Noble Gas', label_zh: '鈍氣', color: '#c8d6e5' },
+            3: { key: 'alkali', label_en: 'Alkali Metal', label_zh: '鹼金屬', color: '#ff4d4d' },
+            4: { key: 'alkaline', label_en: 'Alkaline Earth', label_zh: '鹼土金屬', color: '#ff9f43' },
+            5: { key: 'metalloid', label_en: 'Metalloid', label_zh: '類金屬', color: '#1dd1a1' },
+            6: { key: 'halogen', label_en: 'Halogen', label_zh: '鹵素', color: '#5f27cd' },
+            7: { key: 'transition', label_en: 'Transition Metal', label_zh: '過渡金屬', color: '#feca57' },
+            8: { key: 'post-transition', label_en: 'Post-Transition', label_zh: '貧金屬', color: '#48dbfb' },
+            9: { key: 'lanthanide', label_en: 'Lanthanide', label_zh: '鑭系元素', color: '#ff9ff3' },
+            10: { key: 'actinide', label_en: 'Actinide', label_zh: '錒系元素', color: '#f368e0' }
+        };
+
+        const groupLabels = [
+            { n:1, c:"IA" }, { n:2, c:"IIA" }, { n:3, c:"IIIB" }, { n:4, c:"IVB" }, 
+            { n:5, c:"VB" }, { n:6, c:"VIB" }, { n:7, c:"VIIB" }, { n:8, c:"VIII" }, 
+            { n:9, c:"VIII" }, { n:10, c:"VIII" }, { n:11, c:"IB" }, { n:12, c:"IIB" }, 
+            { n:13, c:"IIIA" }, { n:14, c:"IVA" }, { n:15, c:"VA" }, { n:16, c:"VIA" }, 
+            { n:17, c:"VIIA" }, { n:18, c:"VIIIA" }
+        ];
+
+        let currentLang = 'en';
+        const tableContainer = document.getElementById('table');
+        const hud = document.getElementById('hud');
+        const hudName = document.getElementById('hud-name');
+        
+        function initTable() {
+            tableContainer.innerHTML = '';
+
+            // Headers
+            groupLabels.forEach((g, index) => {
+                const header = document.createElement('div');
+                header.className = 'group-header';
+                header.style.gridRow = 1;
+                header.style.gridColumn = index + 1;
+                header.innerHTML = `<div class="num">${g.n}</div><div class="cas">${g.c}</div>`;
+                tableContainer.appendChild(header);
+            });
+
+            // Elements
+            rawData.forEach(data => {
+                const [num, sym, en, zh, grp, prd, catId, descEn, descZh] = data;
+                const cat = categories[catId];
+                const el = document.createElement('div');
+                el.className = `element cat-${cat.key}`;
+                
+                if (catId === 9) { el.style.gridRow = 10; el.style.gridColumn = (num - 57) + 4; }
+                else if (catId === 10) { el.style.gridRow = 11; el.style.gridColumn = (num - 89) + 4; }
+                else { el.style.gridRow = prd + 1; el.style.gridColumn = grp; }
+
+                // Data binding
+                Object.assign(el.dataset, {
+                    en, zh, sym, num, 
+                    catEn: cat.label_en, 
+                    catZh: cat.label_zh, 
+                    descEn, descZh, color: cat.color
+                });
+
+                updateElementText(el);
+
+                // Desktop Hover
+                el.addEventListener('mouseenter', () => {
+                    if (window.matchMedia("(hover: hover)").matches) {
+                        activateElement(el);
+                    }
+                });
+
+                // Mobile Tap/Click
+                el.addEventListener('click', (e) => {
+                    // 移除其他元素的 active class (針對手機高亮)
+                    document.querySelectorAll('.element.mobile-active').forEach(active => active.classList.remove('mobile-active'));
+                    el.classList.add('mobile-active');
+                    activateElement(el);
+                });
+
+                tableContainer.appendChild(el);
+            });
+        }
+
+        function activateElement(el) {
+            updateHud(el);
+            speak(el);
+        }
+
+        function updateElementText(el) {
+            let nameText = '';
+            if (currentLang === 'en') nameText = el.dataset.en;
+            else if (currentLang === 'zh') nameText = el.dataset.zh;
+            else nameText = `${el.dataset.zh}<br>${el.dataset.en}`;
+
+            el.innerHTML = `
+                <div class="at-num">${el.dataset.num}</div>
+                <div class="symbol">${el.dataset.sym}</div>
+                <div class="name" style="${currentLang==='mix'?'font-size:0.55rem; line-height:1':''}">${nameText}</div>
+            `;
+        }
+
+        function updateHud(el) {
+            // 設定 CSS Variable 供手機版使用
+            hudName.style.setProperty('--active-color', el.dataset.color);
+            // 設定 data-symbol 供手機版 CSS content 讀取
+            hudName.setAttribute('data-symbol', el.dataset.sym);
+
+            hud.style.borderTopColor = el.dataset.color;
+            
+            // Desktop Left Side
+            document.getElementById('hud-num').innerText = el.dataset.num;
+            document.getElementById('hud-sym').innerText = el.dataset.sym;
+            document.getElementById('hud-sym').style.color = el.dataset.color;
+            
+            // Content
+            if (currentLang === 'en') {
+                hudName.innerText = el.dataset.en;
+                document.getElementById('hud-cat').innerText = el.dataset.catEn;
+                document.getElementById('hud-desc').innerText = el.dataset.descEn;
+            } else if (currentLang === 'zh') {
+                hudName.innerText = el.dataset.zh;
+                document.getElementById('hud-cat').innerText = el.dataset.catZh;
+                document.getElementById('hud-desc').innerText = el.dataset.descZh;
+            } else {
+                hudName.innerText = `${el.dataset.zh} ${el.dataset.en}`;
+                document.getElementById('hud-cat').innerText = `${el.dataset.catZh} | ${el.dataset.catEn}`;
+                document.getElementById('hud-desc').innerText = el.dataset.descZh + ' ' + el.dataset.descEn;
+            }
+            document.getElementById('hud-cat').style.color = el.dataset.color;
+            document.getElementById('hud-cat').style.borderColor = el.dataset.color;
+        }
+
+        function speak(el) {
+            window.speechSynthesis.cancel();
+            let text = '';
+            let lang = 'en-US';
+            if (currentLang === 'en') text = el.dataset.en;
+            else if (currentLang === 'zh') { text = el.dataset.zh; lang = 'zh-TW'; }
+            else { text = `${el.dataset.zh}, ${el.dataset.en}`; lang = 'zh-TW'; }
+            
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = lang;
+            utter.rate = 1.1; 
+            window.speechSynthesis.speak(utter);
+        }
+
+        function setLang(lang) {
+            currentLang = lang;
+            document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`btn-${lang}`).classList.add('active');
+            document.querySelectorAll('.element').forEach(el => updateElementText(el));
+        }
+
+        initTable();
+    </script>
+</body>
+</html>
