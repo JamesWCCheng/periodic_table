@@ -2,8 +2,8 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>終極精美元素週期表 (全裝置版)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Periodic Table Pro (Mobile Fix)</title>
     <style>
         :root {
             --bg-color: #0f0f13;
@@ -25,15 +25,20 @@
             
             --cell-size: 60px;
             --gap: 5px;
-            --header-height: 35px;
+            --header-height: 40px;
         }
 
         body {
             background-color: var(--bg-color);
             color: var(--text-main);
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; /* 優化手機字體 */
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             margin: 0;
-            height: 100vh; 
+            padding: 0;
+            
+            /* 關鍵修正 2: 使用 dvh 解決手機瀏覽器工具列遮擋問題 */
+            height: 100vh; /* 舊瀏覽器兼容 */
+            height: 100dvh; /* 現代瀏覽器動態高度 */
+            
             display: flex;
             flex-direction: column;
             overflow: hidden;
@@ -41,9 +46,9 @@
 
         /* 1. Header */
         header {
-            flex: 0 0 auto;
+            flex: 0 0 auto; /* 固定高度 */
             width: 100%;
-            padding: 10px 20px;
+            padding: 8px 15px;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -53,10 +58,10 @@
             z-index: 10;
         }
 
-        h1 { margin: 0; font-weight: 300; letter-spacing: 1px; font-size: 1.2rem; text-transform: uppercase; }
-        h1 span { font-size: 0.5em; opacity: 0.5; background: #333; padding: 2px 5px; border-radius: 3px; margin-left: 5px; vertical-align: middle; }
+        h1 { margin: 0; font-weight: 300; letter-spacing: 1px; font-size: 1.1rem; text-transform: uppercase; }
+        h1 span { font-size: 0.6em; opacity: 0.5; background: #333; padding: 2px 5px; border-radius: 3px; margin-left: 5px; vertical-align: middle; }
 
-        .controls { display: flex; gap: 8px; }
+        .controls { display: flex; gap: 6px; }
         .btn {
             background: rgba(255,255,255,0.05);
             border: 1px solid rgba(255,255,255,0.1);
@@ -65,23 +70,24 @@
             cursor: pointer;
             border-radius: 4px;
             font-size: 0.8rem;
-            /* 防止手機點擊縮放 */
             touch-action: manipulation; 
         }
         .btn.active { background: var(--c-nonmetal); border-color: var(--c-nonmetal); color: #000; font-weight: bold; }
 
         /* 2. Main Table Area */
         main {
-            flex: 1;
+            flex: 1; /* 自動填滿 Header 與 Footer 之間的空間 */
             width: 100%;
-            overflow: auto;
+            overflow: auto; /* 允許捲動 */
             display: flex;
-            /* 電腦版居中，手機版會被 Media Query 覆蓋 */
-            justify-content: center; 
+            justify-content: center; /* 電腦版置中 */
             align-items: flex-start;
             padding: 20px;
             box-sizing: border-box;
-            -webkit-overflow-scrolling: touch; /* iOS 滑動慣性 */
+            -webkit-overflow-scrolling: touch;
+            
+            /* 確保最後一行元素不會貼底 */
+            padding-bottom: 20px;
         }
 
         .periodic-table {
@@ -90,7 +96,6 @@
             grid-template-rows: var(--header-height) repeat(7, var(--cell-size)) 20px repeat(2, var(--cell-size)); 
             gap: var(--gap);
             margin: auto;
-            padding-bottom: 20px;
         }
 
         /* Group Headers */
@@ -118,13 +123,12 @@
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            transition: transform 0.1s, box-shadow 0.1s, background 0.1s;
-            /* 禁止手機長按選取文字 */
             user-select: none; 
             -webkit-tap-highlight-color: transparent;
+            transition: transform 0.1s, background 0.1s;
         }
 
-        /* 電腦版 Hover 效果 (手機版不使用 Hover 以免卡住) */
+        /* Desktop Hover */
         @media (hover: hover) {
             .element:hover {
                 transform: scale(1.2);
@@ -135,19 +139,20 @@
             }
         }
         
-        /* 手機版 Active/Focus 效果 */
-        .element:active, .element.mobile-active {
+        /* Mobile Active State */
+        .element.mobile-active {
             background: #25252b;
             box-shadow: 0 0 15px currentColor; 
             border-color: currentColor;
             z-index: 100;
+            transform: scale(1.1);
         }
 
         .at-num { position: absolute; top: 3px; left: 4px; font-size: 0.65rem; opacity: 0.6; }
         .symbol { font-size: 1.3rem; font-weight: 700; margin-bottom: 1px; }
         .name { font-size: 0.65rem; text-align: center; width: 94%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0.9; }
 
-        /* 類別顏色設定 */
+        /* Colors */
         .cat-alkali { color: var(--c-alkali); border-color: rgba(255,77,77,0.3); }
         .cat-alkaline { color: var(--c-alkaline); border-color: rgba(255,159,67,0.3); }
         .cat-transition { color: var(--c-transition); border-color: rgba(254,202,87,0.3); }
@@ -161,7 +166,7 @@
 
         /* 3. Footer/HUD */
         .hud-panel {
-            flex: 0 0 160px; /* 電腦版高度 */
+            flex: 0 0 160px; /* 固定高度，不讓它被擠壓 */
             width: 100%;
             background: var(--panel-bg);
             border-top: 1px solid rgba(255,255,255,0.1);
@@ -171,6 +176,11 @@
             box-sizing: border-box;
             box-shadow: 0 -10px 30px rgba(0,0,0,0.5);
             z-index: 20;
+            
+            /* 關鍵修正 3: 處理 iPhone X 以上的底部安全區域 */
+            padding-bottom: env(safe-area-inset-bottom);
+            /* 如果有安全區域，高度要自動增加 */
+            height: calc(160px + env(safe-area-inset-bottom)); 
         }
 
         .hud-left {
@@ -190,53 +200,42 @@
         .hud-content { flex: 1; overflow: hidden; }
         .hud-content h2 { margin: 0 0 8px 0; font-size: 2rem; font-weight: 300; white-space: nowrap; }
         .hud-content .category-tag { 
-            display: inline-block; 
-            font-size: 0.75rem; 
-            text-transform: uppercase; 
-            letter-spacing: 1px; 
-            padding: 3px 8px; 
-            border: 1px solid currentColor; 
-            border-radius: 4px; 
-            margin-bottom: 8px;
+            display: inline-block; font-size: 0.75rem; text-transform: uppercase; 
+            letter-spacing: 1px; padding: 3px 8px; border: 1px solid currentColor; 
+            border-radius: 4px; margin-bottom: 8px;
         }
         .hud-desc { font-size: 0.95rem; line-height: 1.5; color: #aaa; margin: 0; max-height: 60px; overflow-y: auto; }
 
-        /* ========== 手機版優化 (RWD) ========== */
+        /* ========== Mobile Layout Adjustments ========== */
         @media (max-width: 768px) {
             :root {
-                --cell-size: 48px; /* 手機格子縮小 */
+                --cell-size: 46px;
                 --gap: 3px;
             }
 
-            /* Header 變緊湊 */
-            header { padding: 8px 15px; }
-            h1 { font-size: 1rem; }
-            .controls { gap: 5px; }
-            .btn { padding: 4px 8px; font-size: 0.75rem; }
-
-            /* 表格從左邊開始，讓使用者能看到第1族 */
+            /* 強制內容從左側開始，讓使用者能滑動看到所有內容 */
             main {
                 justify-content: flex-start; 
                 padding: 10px;
             }
             .periodic-table {
-                margin: 0; /* 移除 auto margin */
+                margin: 0;
             }
 
-            /* HUD 大變身：縮小高度，改為緊湊佈局 */
+            /* 手機版 HUD 樣式調整 */
             .hud-panel {
-                flex: 0 0 110px; /* 高度縮減 */
-                padding: 0 15px;
+                flex: 0 0 auto; /* 讓 flex basis 自動 */
+                height: auto;   /* 高度自動 */
+                min-height: 110px; /* 最小高度 */
+                padding: 10px 15px; /* 內距 */
+                
+                /* 同樣要加上安全區域 */
+                padding-bottom: calc(10px + env(safe-area-inset-bottom));
             }
             
-            /* 手機版隱藏左邊的大符號區，省空間 */
-            .hud-left {
-                display: none;
-            }
+            .hud-left { display: none; }
 
-            /* 調整內容區顯示方式 */
-            .hud-content h2 { font-size: 1.4rem; display: flex; align-items: center; gap: 10px; }
-            /* 在標題旁顯示小符號 */
+            .hud-content h2 { font-size: 1.3rem; display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
             .hud-content h2::before {
                 content: attr(data-symbol);
                 font-weight: bold;
@@ -244,11 +243,11 @@
                 background: rgba(255,255,255,0.1);
                 padding: 2px 8px;
                 border-radius: 4px;
-                font-size: 1.2rem;
+                font-size: 1.1rem;
             }
             
-            .hud-content .category-tag { font-size: 0.65rem; padding: 2px 6px; margin-bottom: 5px; }
-            .hud-desc { font-size: 0.85rem; line-height: 1.3; }
+            .hud-content .category-tag { font-size: 0.6rem; padding: 2px 6px; margin-bottom: 5px; }
+            .hud-desc { font-size: 0.8rem; line-height: 1.3; max-height: 45px; }
         }
     </style>
 </head>
@@ -275,8 +274,8 @@
         </div>
         <div class="hud-content">
             <h2 id="hud-name" data-symbol="--">Element</h2>
-            <div class="category-tag" id="hud-cat">Select an element</div>
-            <p class="hud-desc" id="hud-desc">Tap on an element to see details and hear pronunciation.</p>
+            <div class="category-tag" id="hud-cat">Select</div>
+            <p class="hud-desc" id="hud-desc">Tap element to view details.</p>
         </div>
     </div>
 
@@ -452,7 +451,6 @@
                 else if (catId === 10) { el.style.gridRow = 11; el.style.gridColumn = (num - 89) + 4; }
                 else { el.style.gridRow = prd + 1; el.style.gridColumn = grp; }
 
-                // Data binding
                 Object.assign(el.dataset, {
                     en, zh, sym, num, 
                     catEn: cat.label_en, 
@@ -462,16 +460,13 @@
 
                 updateElementText(el);
 
-                // Desktop Hover
                 el.addEventListener('mouseenter', () => {
                     if (window.matchMedia("(hover: hover)").matches) {
                         activateElement(el);
                     }
                 });
 
-                // Mobile Tap/Click
                 el.addEventListener('click', (e) => {
-                    // 移除其他元素的 active class (針對手機高亮)
                     document.querySelectorAll('.element.mobile-active').forEach(active => active.classList.remove('mobile-active'));
                     el.classList.add('mobile-active');
                     activateElement(el);
@@ -500,19 +495,15 @@
         }
 
         function updateHud(el) {
-            // 設定 CSS Variable 供手機版使用
             hudName.style.setProperty('--active-color', el.dataset.color);
-            // 設定 data-symbol 供手機版 CSS content 讀取
             hudName.setAttribute('data-symbol', el.dataset.sym);
 
             hud.style.borderTopColor = el.dataset.color;
             
-            // Desktop Left Side
             document.getElementById('hud-num').innerText = el.dataset.num;
             document.getElementById('hud-sym').innerText = el.dataset.sym;
             document.getElementById('hud-sym').style.color = el.dataset.color;
             
-            // Content
             if (currentLang === 'en') {
                 hudName.innerText = el.dataset.en;
                 document.getElementById('hud-cat').innerText = el.dataset.catEn;
